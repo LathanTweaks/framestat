@@ -1,0 +1,30 @@
+name: Bug report
+description: FrameStat gave a wrong number, crashed, or could not read a file
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and the full output.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Which tool made the capture file?
+      placeholder: PresentMon 2.3, CapFrameX 1.7, MangoHud 0.8 ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: FrameStat version and OS
+      placeholder: framestat 0.1.0 on Windows 11, Python 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample file
+      description: Attach a capture that shows the problem if you can (remove anything private first).

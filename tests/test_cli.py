@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from framestat.cli import EXIT_OK, EXIT_REGRESSION, EXIT_USAGE, main
+
+from .conftest import synthetic_run, write_plain
+
+
+def make_runs(tmp_path: Path, prefix: str, mean: float, count: int = 5) -> list[str]:
+    return [
+        str(
+            write_plain(
+                tmp_path / f"{prefix}{i}.txt", synthetic_run(mean, seed=sum(map(ord, prefix)) * 100 + i)
+            )
+        )
+        for i in range(count)
+    ]
+
+
+def test_summary_text(fixtures: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["summary", str(fixtures / "presentmon_test_case_0_v1.csv")]) == EXIT_OK
+    out = capsys.readouterr()
+    assert "Avg FPS" in out.out
+    assert "dwm.exe" in out.err
+
+
+def test_summary_json(fixtures: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["summary", "--json", "--app", "dwm.exe", str(fixtures / "presentmon_test_case_0.csv")]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["runs"][0]["frames"] == 197
+    assert data["inputs"][0]["application"] == "dwm.exe"
+
+
+def test_compare_detects_improvement_and_writes_html(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = make_runs(tmp_path, "base", 10.0)
+    cand = make_runs(tmp_path, "cand", 8.0)
+    report = tmp_path / "report.html"
+    code = main(["compare", "-b", *base, "-c", *cand, "--html", str(report)])
+    assert code == EXIT_OK
+    out = capsys.readouterr().out
+    assert "Average FPS" in out and "improved" in out
+    page = report.read_text(encoding="utf-8")
+    assert page.startswith("<!DOCTYPE html>")
+    assert "Content-Security-Policy" in page
+    assert "<script" not in page and "http://" not in page and "https://" not in page
+
+
+def test_fail_on_regression_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    base = make_runs(tmp_path, "base", 8.0)
+    cand = make_runs(tmp_path, "cand", 10.0)
+    assert main(["compare", "-b", *base, "-c", *cand]) == EXIT_OK
+    assert main(["compare", "-b", *base, "-c", *cand, "--fail-on-regression"]) == EXIT_REGRESSION
+    assert "regressed" in capsys.readouterr().out
+
+
+def test_compare_json_is_strict_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    base = make_runs(tmp_path, "b", 10.0, count=2)
+    cand = make_runs(tmp_path, "c", 9.0, count=2)
+    assert main(["compare", "--json", "-b", *base, "-c", *cand]) == EXIT_OK
+    data = json.loads(capsys.readouterr().out)
+    assert data["comparisons"][0]["verdict"] == "not enough runs"
+    assert data["comparisons"][0]["p_value"] is None
+
+
+def test_html_escapes_file_names(tmp_path: Path) -> None:
+    evil = write_plain(tmp_path / "<img src=x onerror=alert(1)>.txt", [16.0, 17.0, 16.5])
+    out = tmp_path / "r.html"
+    assert main(["summary", str(evil), "--html", str(out)]) == EXIT_OK
+    page = out.read_text(encoding="utf-8")
+    assert "<img" not in page
+    assert "&lt;img src=x onerror=alert(1)&gt;" in page
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["summary", "does-not-exist.csv"],
+        ["compare", "-b", "nope.csv", "-c", "nope2.csv"],
+    ],
+)
+def test_errors_are_reported_cleanly(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(argv) == EXIT_USAGE
+    assert "framestat: error:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["compare", "-b", "a", "-c", "b", "--alpha", "2"],
+        ["compare", "-b", "a", "-c", "b", "--metrics", "bogus"],
+        ["summary", "x", "--stutter-factor", "-1"],
+    ],
+)
+def test_bad_arguments_exit_2(argv: list[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(argv)
+    assert exc.value.code == 2
+
+
+def test_metrics_command(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["metrics"]) == EXIT_OK
+    assert "low1_fps" in capsys.readouterr().out
+
+
+def test_unwritable_html_path(tmp_path: Path, fixtures: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    target = tmp_path / "missing-dir" / "r.html"
+    assert (
+        main(["summary", str(fixtures / "presentmon_test_case_0.csv"), "--html", str(target)]) == EXIT_USAGE
+    )
+    assert "cannot write report" in capsys.readouterr().err
