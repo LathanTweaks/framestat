@@ -21,7 +21,7 @@ mypy
 pytest
 ```
 
-All four run in CI on Linux, Windows and macOS.
+All four run in CI on Linux and Windows.
 
 ## Guidelines
 

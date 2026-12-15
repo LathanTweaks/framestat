@@ -57,8 +57,8 @@ pipx install framestat          # once published to PyPI
 pip install .
 ```
 
-Python 3.10 or newer. Tested on Linux with Python 3.10, 3.11, 3.12 and 3.13;
-CI also runs the test suite on Windows and macOS.
+Python 3.10 or newer. CI tests it on Linux and Windows with Python 3.10, 3.11,
+3.12 and 3.13.
 
 ## Quick start
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -68,13 +69,21 @@ def test_compare_json_is_strict_json(tmp_path: Path, capsys: pytest.CaptureFixtu
     assert data["comparisons"][0]["p_value"] is None
 
 
+# Windows does not allow < or > in file names, so it gets a name with & and ' instead.
+EVIL_NAME, ESCAPED = (
+    ("R&D 'test'", "R&amp;D &#x27;test&#x27;")
+    if sys.platform == "win32"
+    else ("<img src=x onerror=alert(1)>", "&lt;img src=x onerror=alert(1)&gt;")
+)
+
+
 def test_html_escapes_file_names(tmp_path: Path) -> None:
-    evil = write_plain(tmp_path / "<img src=x onerror=alert(1)>.txt", [16.0, 17.0, 16.5])
+    evil = write_plain(tmp_path / f"{EVIL_NAME}.txt", [16.0, 17.0, 16.5])
     out = tmp_path / "r.html"
     assert main(["summary", str(evil), "--html", str(out)]) == EXIT_OK
     page = out.read_text(encoding="utf-8")
-    assert "<img" not in page
-    assert "&lt;img src=x onerror=alert(1)&gt;" in page
+    assert EVIL_NAME not in page
+    assert ESCAPED in page
 
 
 @pytest.mark.parametrize(
