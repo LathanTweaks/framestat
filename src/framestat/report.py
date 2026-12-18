@@ -261,7 +261,7 @@ def to_html(
         body.append("<h2>Did it change?</h2>")
         body.append(
             '<p class="muted">Each run counts as one sample. A verdict needs a permutation-test '
-            "p-value below alpha and a change at least as large as the minimum effect.</p>"
+            "p-value at or below alpha and a nonzero change at least as large as the minimum effect.</p>"
         )
         body.append(f'<div class="card">{_comparison_table(comparisons)}</div>')
         series = [(c.label, c.frame_times_ms, "var(--a)") for c, _ in baseline]

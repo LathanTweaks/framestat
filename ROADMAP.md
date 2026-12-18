@@ -4,7 +4,6 @@ Plans, not promises. Ideas and pull requests are welcome in the issue tracker.
 
 ## 0.2
 - Test against real CapFrameX and FrameView files contributed by users.
-- `--trim-start` / `--trim-end` seconds to drop loading and warm-up.
 - Paired comparison mode for alternating before/after captures.
 
 ## 0.3

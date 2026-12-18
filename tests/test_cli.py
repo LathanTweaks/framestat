@@ -163,3 +163,65 @@ def test_compare_accepts_literal_glob_arguments(tmp_path: Path, capsys: pytest.C
 def test_unmatched_input_pattern_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["summary", str(tmp_path / "missing*.csv")]) == EXIT_USAGE
     assert "no files match this pattern" in capsys.readouterr().err
+
+
+def test_trim_is_applied_to_both_groups_and_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = write_plain(tmp_path / "before.txt", [100.0, 10.0, 20.0, 100.0])
+    after = write_plain(tmp_path / "after.txt", [100.0, 10.0, 10.0, 100.0])
+    html = tmp_path / "report.html"
+    assert (
+        main(
+            [
+                "compare",
+                "-b",
+                str(before),
+                "-c",
+                str(after),
+                "--trim-start",
+                "0.1",
+                "--trim-end",
+                "0.1",
+                "--json",
+                "--html",
+                str(html),
+            ]
+        )
+        == EXIT_OK
+    )
+    out = capsys.readouterr()
+    data = json.loads(out.out)
+    assert [run["frames"] for run in data["runs"]] == [2, 2]
+    assert data["runs"][1]["avg_fps"] == 100.0
+    assert all("kept 2 of 4" in capture["notes"][-1] for capture in data["inputs"])
+    assert "kept 2 of 4" in out.err
+    assert "kept 2 of 4" in html.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("value", ["-1", "nan", "inf"])
+def test_trim_rejects_bad_seconds(value: str) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["summary", "x", "--trim-start", value])
+    assert exc.value.code == 2
+
+
+def test_trim_restarts_at_zero_for_each_session_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "session.json"
+    path.write_text(
+        json.dumps(
+            {
+                "Runs": [
+                    {"CaptureData": {"MsBetweenPresents": run}}
+                    for run in ([100.0, 10.0, 20.0, 100.0], [100.0, 5.0, 5.0, 100.0])
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert main(["summary", str(path), "--trim-start", "0.1", "--trim-end", "0.1", "--json"]) == EXIT_OK
+    runs = json.loads(capsys.readouterr().out)["runs"]
+    assert [r["label"] for r in runs] == ["session.json#run1", "session.json#run2"]
+    assert [r["duration_s"] for r in runs] == [0.03, 0.01]

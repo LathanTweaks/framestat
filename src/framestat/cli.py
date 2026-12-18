@@ -14,6 +14,7 @@ from .compare import REGRESSED, compare
 from .metrics import DEFAULT_COMPARE_METRICS, METRICS, RunMetrics, compute
 from .parsers import DEFAULT_MAX_BYTES, Capture, CaptureError, load_many
 from .report import comparison_text, summary_table, to_html, to_json
+from .window import trim_capture
 
 EXIT_OK = 0
 EXIT_REGRESSION = 1
@@ -27,6 +28,16 @@ def _positive_float(text: str) -> float:
         raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
     if not math.isfinite(value) or value <= 0:
         raise argparse.ArgumentTypeError("must be finite and greater than 0")
+    return value
+
+
+def _nonnegative_float(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError("must be finite and nonnegative")
     return value
 
 
@@ -55,6 +66,20 @@ def _add_input_options(p: argparse.ArgumentParser) -> None:
         type=_positive_float,
         default=2.0,
         help="a frame counts as stutter above this multiple of the local median (default 2.0)",
+    )
+    p.add_argument(
+        "--trim-start",
+        metavar="SECONDS",
+        type=_nonnegative_float,
+        default=0.0,
+        help="discard the first SECONDS of every run (e.g. warm-up)",
+    )
+    p.add_argument(
+        "--trim-end",
+        metavar="SECONDS",
+        type=_nonnegative_float,
+        default=0.0,
+        help="discard the last SECONDS of every run (e.g. stopping the capture)",
     )
     p.add_argument("--json", action="store_true", help="print machine-readable JSON")
     p.add_argument("--html", type=Path, metavar="FILE", help="also write a self-contained HTML report")
@@ -123,7 +148,8 @@ def _expand_paths(paths: Sequence[Path]) -> list[Path]:
 
 def _load(paths: Sequence[Path], args: argparse.Namespace) -> list[tuple[Capture, RunMetrics]]:
     captures = load_many(paths, app=args.app, column=args.column, max_bytes=args.max_bytes)
-    return [(c, compute(c, stutter_factor=args.stutter_factor)) for c in captures]
+    trimmed = [trim_capture(c, args.trim_start, args.trim_end) for c in captures]
+    return [(c, compute(c, stutter_factor=args.stutter_factor)) for c in trimmed]
 
 
 def _require_distinct_files(baseline: Sequence[Path], candidate: Sequence[Path]) -> None:
