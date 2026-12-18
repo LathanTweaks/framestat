@@ -151,8 +151,8 @@ def compare_metric(
         raise KeyError(f"unknown metric {metric!r}; choose from {', '.join(METRICS)}")
     if not 0 < alpha < 1:
         raise ValueError("alpha must be between 0 and 1")
-    if min_effect_pct < 0:
-        raise ValueError("min effect must not be negative")
+    if not math.isfinite(min_effect_pct) or min_effect_pct < 0:
+        raise ValueError("min effect must be finite and nonnegative")
     if not baseline or not candidate:
         raise ValueError("both groups need at least one run")
     label, unit, higher_is_better = METRICS[metric]
@@ -177,7 +177,7 @@ def compare_metric(
         p_value = permutation_p_value(a, b, rng)
         ci_lo, ci_hi = bootstrap_ci_pct(a, b, rng)
         ci = (ci_lo, ci_hi)
-        if p_value < alpha and abs(change) >= min_effect_pct:
+        if p_value <= alpha and change != 0 and abs(change) >= min_effect_pct:
             better = (change > 0) == higher_is_better
             verdict = IMPROVED if better else REGRESSED
         else:

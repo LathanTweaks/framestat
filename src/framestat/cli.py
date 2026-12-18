@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -23,8 +24,8 @@ def _positive_float(text: str) -> float:
         value = float(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
-    if value <= 0:
-        raise argparse.ArgumentTypeError("must be greater than 0")
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError("must be finite and greater than 0")
     return value
 
 
@@ -109,6 +110,22 @@ def _load(paths: Sequence[Path], args: argparse.Namespace) -> list[tuple[Capture
     return [(c, compute(c, stutter_factor=args.stutter_factor)) for c in captures]
 
 
+def _require_distinct_files(baseline: Sequence[Path], candidate: Sequence[Path]) -> None:
+    """Each input recording may contribute to only one side, once."""
+    seen: dict[tuple[int, int] | Path, Path] = {}
+    for path in (*baseline, *candidate):
+        try:
+            stat = path.stat()
+            identity: tuple[int, int] | Path = (stat.st_dev, stat.st_ino) if stat.st_ino else path.resolve()
+        except OSError as exc:
+            raise CaptureError(f"{path}: cannot read file ({exc.strerror or exc})") from exc
+        if identity in seen:
+            raise CaptureError(
+                f"{path}: capture file was already supplied as {seen[identity]}; record each run separately"
+            )
+        seen[identity] = path
+
+
 def _print_notes(pairs: Sequence[tuple[Capture, RunMetrics]]) -> None:
     for capture, _ in pairs:
         for note in capture.notes:
@@ -152,6 +169,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             return EXIT_OK
 
+        _require_distinct_files(args.baseline, args.candidate)
         base = _load(args.baseline, args)
         cand = _load(args.candidate, args)
         _print_notes(base + cand)

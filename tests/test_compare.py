@@ -113,3 +113,18 @@ def test_parameter_validation(kwargs: dict[str, float], message: str) -> None:
 def test_unknown_metric() -> None:
     with pytest.raises(KeyError):
         compare([run(1)], [run(2)], ["nope"])
+
+
+def test_exact_alpha_boundary_is_significant() -> None:
+    base = [run(fps) for fps in (90, 91, 92, 93)]
+    candidate = [run(fps) for fps in (101, 102, 103, 104)]
+    alpha = min_achievable_p(len(base), len(candidate))
+    result = compare_metric("avg_fps", base, candidate, alpha=alpha)
+    assert result.p_value == alpha
+    assert result.verdict == IMPROVED
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_non_finite_min_effect_is_rejected(value: float) -> None:
+    with pytest.raises(ValueError, match="min effect must be finite"):
+        compare_metric("avg_fps", [run(100)], [run(110)], min_effect_pct=value)

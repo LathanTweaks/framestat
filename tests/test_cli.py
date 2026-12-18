@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -104,6 +105,8 @@ def test_errors_are_reported_cleanly(argv: list[str], capsys: pytest.CaptureFixt
         ["compare", "-b", "a", "-c", "b", "--alpha", "2"],
         ["compare", "-b", "a", "-c", "b", "--metrics", "bogus"],
         ["summary", "x", "--stutter-factor", "-1"],
+        ["summary", "x", "--stutter-factor", "nan"],
+        ["compare", "-b", "a", "-c", "b", "--alpha", "nan"],
     ],
 )
 def test_bad_arguments_exit_2(argv: list[str]) -> None:
@@ -123,3 +126,28 @@ def test_unwritable_html_path(tmp_path: Path, fixtures: Path, capsys: pytest.Cap
         main(["summary", str(fixtures / "presentmon_test_case_0.csv"), "--html", str(target)]) == EXIT_USAGE
     )
     assert "cannot write report" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("same_side", [True, False])
+def test_compare_rejects_repeated_recording(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], same_side: bool
+) -> None:
+    first = write_plain(tmp_path / "first.txt", [16.0, 17.0, 16.5])
+    second = write_plain(tmp_path / "second.txt", [14.0, 15.0, 15.5])
+    argv = ["compare", "-b", str(first)]
+    if same_side:
+        argv.append(str(first))
+    argv.extend(["-c", str(second if same_side else first)])
+    assert main(argv) == EXIT_USAGE
+    assert "capture file was already supplied" in capsys.readouterr().err
+
+
+def test_compare_rejects_hardlinked_recording(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    first = write_plain(tmp_path / "first.txt", [16.0, 17.0, 16.5])
+    alias = tmp_path / "alias.txt"
+    try:
+        os.link(first, alias)
+    except OSError:
+        pytest.skip("filesystem does not support hard links")
+    assert main(["compare", "-b", str(first), "-c", str(alias)]) == EXIT_USAGE
+    assert "capture file was already supplied" in capsys.readouterr().err
