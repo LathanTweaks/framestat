@@ -98,6 +98,7 @@ Useful options:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--app NAME` | busiest non-compositor process | Use frames from this application only (e.g. `game.exe`). |
+| `--trim-start SECONDS`, `--trim-end SECONDS` | `0` | Analyze only the complete frames inside a steady-state window, applied to every run. |
 | `--metrics a,b` | `avg_fps,low1_fps,p99_ms,stutter_pct` | Metrics to compare. |
 | `--alpha` | `0.05` | Significance level. |
 | `--min-effect` | `1.0` | Changes smaller than this percentage never count as a change. |

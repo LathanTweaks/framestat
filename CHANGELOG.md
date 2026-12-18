@@ -6,6 +6,10 @@ All notable changes are listed here. This project follows
 
 ## [Unreleased]
 
+### Added
+- Trim warm-up and shutdown by elapsed capture time with `--trim-start` and
+  `--trim-end`. Reports record the trim window and how many frames it kept.
+
 ### Fixed
 - Expand wildcard inputs when the shell does not, so the quick start also
   works on Windows.
