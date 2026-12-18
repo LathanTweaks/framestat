@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import math
 import sys
 from collections.abc import Sequence
@@ -105,6 +106,21 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _expand_paths(paths: Sequence[Path]) -> list[Path]:
+    """Accept wildcards even when the shell does not expand them."""
+    expanded: list[Path] = []
+    for path in paths:
+        pattern = str(path)
+        if not glob.has_magic(pattern) or path.exists():
+            expanded.append(path)
+            continue
+        matches = sorted(glob.glob(pattern))
+        if not matches:
+            raise CaptureError(f"{pattern}: no files match this pattern")
+        expanded.extend(Path(match) for match in matches)
+    return expanded
+
+
 def _load(paths: Sequence[Path], args: argparse.Namespace) -> list[tuple[Capture, RunMetrics]]:
     captures = load_many(paths, app=args.app, column=args.column, max_bytes=args.max_bytes)
     return [(c, compute(c, stutter_factor=args.stutter_factor)) for c in captures]
@@ -155,7 +171,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return EXIT_OK
 
         if args.command == "summary":
-            pairs = _load(args.files, args)
+            pairs = _load(_expand_paths(args.files), args)
             _print_notes(pairs)
             runs = [m for _, m in pairs]
             if args.json:
@@ -169,9 +185,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             return EXIT_OK
 
-        _require_distinct_files(args.baseline, args.candidate)
-        base = _load(args.baseline, args)
-        cand = _load(args.candidate, args)
+        baseline = _expand_paths(args.baseline)
+        candidate = _expand_paths(args.candidate)
+        _require_distinct_files(baseline, candidate)
+        base = _load(baseline, args)
+        cand = _load(candidate, args)
         _print_notes(base + cand)
         results = compare(
             [m for _, m in base],

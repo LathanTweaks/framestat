@@ -151,3 +151,15 @@ def test_compare_rejects_hardlinked_recording(tmp_path: Path, capsys: pytest.Cap
         pytest.skip("filesystem does not support hard links")
     assert main(["compare", "-b", str(first), "-c", str(alias)]) == EXIT_USAGE
     assert "capture file was already supplied" in capsys.readouterr().err
+
+
+def test_compare_accepts_literal_glob_arguments(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    make_runs(tmp_path, "base", 10.0, count=1)
+    make_runs(tmp_path, "cand", 8.0, count=1)
+    assert main(["compare", "-b", str(tmp_path / "base*.txt"), "-c", str(tmp_path / "cand*.txt")]) == EXIT_OK
+    assert "Baseline: 1 run(s)   Candidate: 1 run(s)" in capsys.readouterr().out
+
+
+def test_unmatched_input_pattern_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["summary", str(tmp_path / "missing*.csv")]) == EXIT_USAGE
+    assert "no files match this pattern" in capsys.readouterr().err

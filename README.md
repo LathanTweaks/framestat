@@ -68,8 +68,10 @@ Python 3.10 or newer. CI tests it on Linux and Windows with Python 3.10, 3.11,
 2. Compare:
 
 ```bash
-framestat compare -b before_*.csv -c after_*.csv --html report.html
+framestat compare -b "before_*.csv" -c "after_*.csv" --html report.html
 ```
+
+Quoted wildcards work on Windows and Unix shells.
 
 3. Read the verdict for each metric: **improved**, **regressed**,
    **no detectable change** or **not enough runs**.
@@ -78,7 +80,7 @@ Try it without a game:
 
 ```bash
 python examples/make_demo_runs.py demo
-framestat compare -b demo/before_*.csv -c demo/after_*.csv --html demo/report.html
+framestat compare -b "demo/before_*.csv" -c "demo/after_*.csv" --html demo/report.html
 ```
 
 An example report is in [docs/example-report.html](docs/example-report.html).
@@ -144,7 +146,7 @@ For each metric FrameStat takes one value per run, then:
    there are at most 50,000 arrangements, otherwise 20,000 random ones).
 3. Builds a 95% percentile-bootstrap confidence interval for the percentage
    change by resampling runs within each group (10,000 resamples).
-4. Reports **improved** or **regressed** only when `p < alpha` *and* the change
+4. Reports **improved** or **regressed** only when `p <= alpha` *and* the change
    is at least `--min-effect` percent. Direction depends on the metric:
    higher FPS is better, lower frame time and stutter are better.
 
