@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import glob
+import math
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -23,8 +25,8 @@ def _positive_float(text: str) -> float:
         value = float(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
-    if value <= 0:
-        raise argparse.ArgumentTypeError("must be greater than 0")
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError("must be finite and greater than 0")
     return value
 
 
@@ -104,9 +106,40 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _expand_paths(paths: Sequence[Path]) -> list[Path]:
+    """Accept wildcards even when the shell does not expand them."""
+    expanded: list[Path] = []
+    for path in paths:
+        pattern = str(path)
+        if not glob.has_magic(pattern) or path.exists():
+            expanded.append(path)
+            continue
+        matches = sorted(glob.glob(pattern))
+        if not matches:
+            raise CaptureError(f"{pattern}: no files match this pattern")
+        expanded.extend(Path(match) for match in matches)
+    return expanded
+
+
 def _load(paths: Sequence[Path], args: argparse.Namespace) -> list[tuple[Capture, RunMetrics]]:
     captures = load_many(paths, app=args.app, column=args.column, max_bytes=args.max_bytes)
     return [(c, compute(c, stutter_factor=args.stutter_factor)) for c in captures]
+
+
+def _require_distinct_files(baseline: Sequence[Path], candidate: Sequence[Path]) -> None:
+    """Each input recording may contribute to only one side, once."""
+    seen: dict[tuple[int, int] | Path, Path] = {}
+    for path in (*baseline, *candidate):
+        try:
+            stat = path.stat()
+            identity: tuple[int, int] | Path = (stat.st_dev, stat.st_ino) if stat.st_ino else path.resolve()
+        except OSError as exc:
+            raise CaptureError(f"{path}: cannot read file ({exc.strerror or exc})") from exc
+        if identity in seen:
+            raise CaptureError(
+                f"{path}: capture file was already supplied as {seen[identity]}; record each run separately"
+            )
+        seen[identity] = path
 
 
 def _print_notes(pairs: Sequence[tuple[Capture, RunMetrics]]) -> None:
@@ -138,7 +171,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return EXIT_OK
 
         if args.command == "summary":
-            pairs = _load(args.files, args)
+            pairs = _load(_expand_paths(args.files), args)
             _print_notes(pairs)
             runs = [m for _, m in pairs]
             if args.json:
@@ -152,8 +185,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             return EXIT_OK
 
-        base = _load(args.baseline, args)
-        cand = _load(args.candidate, args)
+        baseline = _expand_paths(args.baseline)
+        candidate = _expand_paths(args.candidate)
+        _require_distinct_files(baseline, candidate)
+        base = _load(baseline, args)
+        cand = _load(candidate, args)
         _print_notes(base + cand)
         results = compare(
             [m for _, m in base],

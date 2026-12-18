@@ -6,6 +6,14 @@ All notable changes are listed here. This project follows
 
 ## [Unreleased]
 
+### Fixed
+- Expand wildcard inputs when the shell does not, so the quick start also
+  works on Windows.
+- Reject capture files reused within or across comparison groups instead of
+  counting them as independent runs.
+- Reject non-finite comparison settings and use the stated significance cutoff
+  when the p-value exactly equals alpha.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

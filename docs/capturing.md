@@ -10,8 +10,11 @@ FrameStat can only be as good as the runs you give it.
    permutation test can reach p < 0.05, and FrameStat will say "not enough runs".
 4. **Alternate when possible:** before, after, before, after. This spreads slow
    drifts (heat, background updates) across both groups.
-5. **Change one thing at a time.**
-6. **Let the game warm up** (shader compilation, streaming) before the first run,
+5. **Use a fresh recording for each run.** FrameStat rejects a file reused in
+   either group, including links to the same file. A separately copied file is
+   still the same recording, not a new run.
+6. **Change one thing at a time.**
+7. **Let the game warm up** (shader compilation, streaming) before the first run,
    or throw the first run away.
 
 ## Tools
