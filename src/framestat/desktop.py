@@ -11,7 +11,7 @@ from .cli import _require_distinct_files
 from .compare import compare
 from .metrics import DEFAULT_COMPARE_METRICS, RunMetrics, compute
 from .parsers import Capture, load_many
-from .report import comparison_text, summary_table, to_html, to_json
+from .report import comparison_text, protect_inputs, summary_table, to_html, to_json
 from .window import trim_capture
 
 
@@ -117,6 +117,20 @@ def analyze(request: AnalysisRequest) -> AnalysisResult:
             captures=[c for c, _ in pairs],
         ),
     )
+
+
+def save_report(path: Path, result: AnalysisResult, kind: str, inputs: tuple[Path, ...]) -> None:
+    """Create a fresh local report; do not replace captures or existing files."""
+    protect_inputs(path, inputs)
+    if kind == "html":
+        content = result.html
+    elif kind == "json":
+        content = result.json
+    else:
+        raise ValueError("Unknown report format")
+    # Exclusive creation closes the check/write race and refuses even dangling links.
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(content)
 
 
 def main() -> int:

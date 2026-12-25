@@ -42,6 +42,12 @@ def test_desktop_window_analyzes_and_exports(tmp_path: Path, monkeypatch: pytest
         monkeypatch.setattr(gui.filedialog, "asksaveasfilename", lambda **kwargs: str(export))
         window.export_buttons[1].invoke()
         assert json.loads(export.read_text())["runs"][0]["frames"] == 80
+        original = baseline.read_bytes()
+        errors = []
+        monkeypatch.setattr(gui.messagebox, "showerror", lambda *args, **kwargs: errors.append(args))
+        monkeypatch.setattr(gui.filedialog, "asksaveasfilename", lambda **kwargs: str(baseline))
+        window.export_buttons[1].invoke()
+        assert errors and baseline.read_bytes() == original
         window.trim_start.set("1")
         assert window.result is None
         assert not window.table.get_children()

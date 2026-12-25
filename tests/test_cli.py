@@ -255,3 +255,11 @@ def test_zero_stutter_baseline_is_valid_json_and_a_regression(
     assert comparison["ci95_pct"] == [None, None]
     assert comparison["verdict"] == "regressed"
     assert "undefined" in comparison["note"]
+
+
+def test_html_export_cannot_replace_capture(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    capture = write_plain(tmp_path / "input.csv", [10.0, 11.0])
+    original = capture.read_bytes()
+    assert main(["summary", str(capture), "--html", str(capture)]) == EXIT_USAGE
+    assert "cannot replace a capture" in capsys.readouterr().err
+    assert capture.read_bytes() == original

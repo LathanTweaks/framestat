@@ -14,6 +14,8 @@ All notable changes are listed here. This project follows
   `--trim-end`. Reports record the trim window and how many frames it kept.
 
 ### Fixed
+- Prevent reports from replacing input captures, including linked paths;
+  desktop reports exclusively create new files.
 - Preserve strict JSON and meaningful verdicts when the baseline stutter rate is zero.
 - Report truncated or invalid compressed captures as user-facing input errors.
 - Expand wildcard inputs when the shell does not, so the quick start also

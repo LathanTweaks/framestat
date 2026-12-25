@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from framestat.desktop import AnalysisRequest, analyze
+from framestat.desktop import AnalysisRequest, analyze, save_report
 
 from .conftest import write_plain
 
@@ -43,3 +43,40 @@ def test_desktop_validates_inputs() -> None:
         analyze(AnalysisRequest((Path("input.csv"),), (), True))
     with pytest.raises(ValueError, match="finite"):
         analyze(AnalysisRequest((Path("input.csv"),), trim_start=float("nan")))
+
+
+def test_export_never_overwrites_captures_or_existing_files(tmp_path: Path) -> None:
+    capture = write_plain(tmp_path / "input.csv", [10.0, 10.0])
+    original = capture.read_bytes()
+    result = analyze(AnalysisRequest((capture,)))
+    for kind in ("html", "json"):
+        with pytest.raises(ValueError, match="cannot replace"):
+            save_report(capture, result, kind, (capture,))
+        assert capture.read_bytes() == original
+    destination = tmp_path / "existing.html"
+    destination.write_text("previous report")
+    with pytest.raises(FileExistsError):
+        save_report(destination, result, "html", (capture,))
+    assert destination.read_text() == "previous report"
+    new = tmp_path / "new.html"
+    save_report(new, result, "html", (capture,))
+    assert new.read_text().startswith("<!DOCTYPE html>")
+
+
+@pytest.mark.parametrize("link_kind", ["hardlink", "symlink"])
+def test_export_rejects_link_to_capture(tmp_path: Path, link_kind: str) -> None:
+    import os
+
+    capture = write_plain(tmp_path / "input.csv", [10.0, 10.0])
+    alias = tmp_path / "alias.html"
+    try:
+        if link_kind == "hardlink":
+            os.link(capture, alias)
+        else:
+            alias.symlink_to(capture)
+    except OSError:
+        pytest.skip("filesystem does not support requested link type")
+    original = capture.read_bytes()
+    with pytest.raises(ValueError, match="cannot replace"):
+        save_report(alias, analyze(AnalysisRequest((capture,))), "html", (capture,))
+    assert capture.read_bytes() == original

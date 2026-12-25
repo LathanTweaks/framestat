@@ -8,7 +8,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from .desktop import AnalysisRequest, AnalysisResult, analyze
+from .desktop import AnalysisRequest, AnalysisResult, analyze, save_report
 
 INK = "#172937"
 MUTED = "#4F6876"
@@ -339,8 +339,12 @@ class FrameStatWindow:
         if not path:
             return
         try:
-            Path(path).write_text(self.result.html if kind == "html" else self.result.json, encoding="utf-8")
-        except OSError as exc:
+            save_report(Path(path), self.result, kind, tuple(self.baseline + self.candidate))
+        except FileExistsError:
+            messagebox.showerror(
+                "Choose a new filename", "Existing files are never overwritten.", parent=self.root
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
             messagebox.showerror("Could not save", str(exc), parent=self.root)
         else:
             self.status.set(f"Saved {Path(path).name}.")

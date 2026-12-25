@@ -7,6 +7,7 @@ import json
 import math
 from collections.abc import Sequence
 from datetime import datetime, timezone
+from pathlib import Path
 
 from . import __version__
 from .compare import IMPROVED, NO_CHANGE, NOT_ENOUGH, REGRESSED, MetricComparison
@@ -28,6 +29,15 @@ def _signed(value: float | None, digits: int = 1) -> str:
 
 def _signed_pct(value: float | None) -> str:
     return f"{_signed(value)}%" if value is not None and math.isfinite(value) else "n/a"
+
+
+def protect_inputs(output: Path, inputs: Sequence[Path]) -> None:
+    """Never replace a capture directly, through a symlink, or through a hardlink."""
+    for source in inputs:
+        if output.resolve() == source.resolve() or (
+            output.exists() and source.exists() and output.samefile(source)
+        ):
+            raise ValueError(f"Report output cannot replace a capture: {source}")
 
 
 def _finite_or_none(value: float | None) -> float | None:

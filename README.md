@@ -72,7 +72,9 @@ Choose **Summary** to inspect one or more captures, or **Compare before / after*
 to add separate baseline and candidate recordings. Optionally filter by
 application or exclude warm-up and shutdown time, then click **Analyze recordings**.
 Read the verdict and input warnings, copy the results, or save a standalone HTML
-or JSON report. The app does not record game footage and does not upload your data.
+or JSON report. The app does not record game footage and does not upload your data. Desktop
+exports require a new filename and never overwrite an existing file. JSON
+reports include source paths; review them before sharing.
 The command-line interface below remains available for scripts and automation.
 
 ## Quick start
