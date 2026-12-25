@@ -225,3 +225,33 @@ def test_trim_restarts_at_zero_for_each_session_run(
     runs = json.loads(capsys.readouterr().out)["runs"]
     assert [r["label"] for r in runs] == ["session.json#run1", "session.json#run2"]
     assert [r["duration_s"] for r in runs] == [0.03, 0.01]
+
+
+def test_zero_stutter_baseline_is_valid_json_and_a_regression(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    baseline = [str(write_plain(tmp_path / f"zero{i}.csv", [10.0 + i * 0.01] * 100)) for i in range(4)]
+    candidate = [
+        str(write_plain(tmp_path / f"spike{i}.csv", [10.0] * 50 + [60.0 + i] + [10.0] * 49)) for i in range(4)
+    ]
+    assert (
+        main(
+            [
+                "compare",
+                "-b",
+                *baseline,
+                "-c",
+                *candidate,
+                "--metrics",
+                "stutter_pct",
+                "--json",
+                "--fail-on-regression",
+            ]
+        )
+        == EXIT_REGRESSION
+    )
+    comparison = json.loads(capsys.readouterr().out)["comparisons"][0]
+    assert comparison["change_pct"] is None
+    assert comparison["ci95_pct"] == [None, None]
+    assert comparison["verdict"] == "regressed"
+    assert "undefined" in comparison["note"]
