@@ -13,7 +13,7 @@ from . import __version__
 from .compare import REGRESSED, compare
 from .metrics import DEFAULT_COMPARE_METRICS, METRICS, RunMetrics, compute
 from .parsers import DEFAULT_MAX_BYTES, Capture, CaptureError, load_many
-from .report import comparison_text, summary_table, to_html, to_json
+from .report import comparison_text, protect_inputs, summary_table, to_html, to_json
 from .window import trim_capture
 
 EXIT_OK = 0
@@ -179,8 +179,9 @@ def _print_notes(pairs: Sequence[tuple[Capture, RunMetrics]]) -> None:
             )
 
 
-def _write_html(path: Path, content: str) -> None:
+def _write_html(path: Path, content: str, inputs: Sequence[Path]) -> None:
     try:
+        protect_inputs(path, inputs)
         path.write_text(content, encoding="utf-8")
     except OSError as exc:
         raise CaptureError(f"{path}: cannot write report ({exc.strerror or exc})") from exc
@@ -208,6 +209,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 _write_html(
                     args.html,
                     to_html(title="FrameStat summary", baseline=pairs, stutter_factor=args.stutter_factor),
+                    [Path(c.source) for c, _ in pairs],
                 )
             return EXIT_OK
 
@@ -245,6 +247,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     comparisons=results,
                     stutter_factor=args.stutter_factor,
                 ),
+                [Path(c.source) for c, _ in base + cand],
             )
         if args.fail_on_regression and any(r.verdict == REGRESSED for r in results):
             return EXIT_REGRESSION

@@ -7,10 +7,17 @@ All notable changes are listed here. This project follows
 ## [Unreleased]
 
 ### Added
+- Native desktop interface for selecting recordings, summary and before/after
+  analysis, optional application and trim filters, and HTML/JSON exports.
+- Double-clickable Windows source launcher and installed `framestat-gui` entry point.
 - Trim warm-up and shutdown by elapsed capture time with `--trim-start` and
   `--trim-end`. Reports record the trim window and how many frames it kept.
 
 ### Fixed
+- Prevent reports from replacing input captures, including linked paths;
+  desktop reports exclusively create new files.
+- Preserve strict JSON and meaningful verdicts when the baseline stutter rate is zero.
+- Report truncated or invalid compressed captures as user-facing input errors.
 - Expand wildcard inputs when the shell does not, so the quick start also
   works on Windows.
 - Reject capture files reused within or across comparison groups instead of
