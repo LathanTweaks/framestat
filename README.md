@@ -52,12 +52,16 @@ FrameStat:
 ## Install
 
 ```bash
-pipx install framestat          # once published to PyPI
-# or, from a clone of this repository:
-pip install .
+# Install from the actual GitHub repository:
+git clone https://github.com/LathanTweaks/framestat.git
+cd framestat
+python -m pip install .
 ```
 
-Python 3.10 or newer. CI tests it on Linux and Windows with Python 3.10, 3.11,
+Python 3.10 or newer. When a versioned release is available, its wheel and
+source archive will be on [GitHub Releases](https://github.com/LathanTweaks/framestat/releases).
+PyPI is not yet a published install source for this project. CI tests it on
+Linux and Windows with Python 3.10, 3.11,
 3.12 and 3.13.
 
 ## Desktop app (no terminal needed)

@@ -14,6 +14,8 @@ All notable changes are listed here. This project follows
   `--trim-end`. Reports record the trim window and how many frames it kept.
 
 ### Fixed
+- Include the launcher, documentation, examples, and licensed test fixtures in
+  source releases; verify the installed wheel and source archive in CI.
 - Prevent reports from replacing input captures, including linked paths;
   desktop reports exclusively create new files.
 - Preserve strict JSON and meaningful verdicts when the baseline stutter rate is zero.
