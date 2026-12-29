@@ -27,7 +27,7 @@ jobs:
           python -m venv /tmp/framestat-release-wheel
           /tmp/framestat-release-wheel/bin/python -m pip install --no-deps dist/*.whl
           /tmp/framestat-release-wheel/bin/framestat summary tests/fixtures/presentmon_test_case_0_v1.csv
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
