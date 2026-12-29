@@ -1,0 +1,4 @@
+include FrameStat.pyw CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md ROADMAP.md
+recursive-include docs *.md *.html
+recursive-include examples *.py
+recursive-include tests *.py *.csv *.md *.txt

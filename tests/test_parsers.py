@@ -163,3 +163,10 @@ def test_load_many(fixtures: Path) -> None:
         [fixtures / "presentmon_test_case_0.csv", fixtures / "presentmon_test_case_0_v1.csv"], app="dwm.exe"
     )
     assert len(caps) == 2
+
+
+def test_truncated_gzip_reports_capture_error(tmp_path: Path) -> None:
+    path = tmp_path / "truncated.csv.gz"
+    path.write_bytes(gzip.compress(b"16.0\n17.0\n")[:-4])
+    with pytest.raises(CaptureError, match="not a valid gzip"):
+        load(path)

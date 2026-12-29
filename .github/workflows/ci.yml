@@ -54,3 +54,14 @@ jobs:
       - run: python -m pip install build twine
       - run: python -m build
       - run: python -m twine check dist/*
+      - name: Verify the published distributions
+        run: |
+          python -m venv /tmp/framestat-wheel-test
+          /tmp/framestat-wheel-test/bin/python -m pip install --no-deps dist/*.whl
+          /tmp/framestat-wheel-test/bin/framestat summary tests/fixtures/presentmon_test_case_0_v1.csv
+          /tmp/framestat-wheel-test/bin/python -c "from importlib.metadata import distribution; assert any(x.name == 'framestat-gui' for x in distribution('framestat').entry_points)"
+          mkdir /tmp/framestat-sdist-test
+          tar -xzf dist/*.tar.gz -C /tmp/framestat-sdist-test
+          cd /tmp/framestat-sdist-test/framestat-*
+          python -m pip install pytest .
+          python -m pytest -q

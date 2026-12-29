@@ -7,6 +7,7 @@ import json
 import math
 from collections.abc import Sequence
 from datetime import datetime, timezone
+from pathlib import Path
 
 from . import __version__
 from .compare import IMPROVED, NO_CHANGE, NOT_ENOUGH, REGRESSED, MetricComparison
@@ -21,9 +22,26 @@ def _fmt(value: float | None, digits: int = 1) -> str:
 
 
 def _signed(value: float | None, digits: int = 1) -> str:
-    if value is None or math.isnan(value):
+    if value is None or not math.isfinite(value):
         return "n/a"
     return f"{value:+.{digits}f}"
+
+
+def _signed_pct(value: float | None) -> str:
+    return f"{_signed(value)}%" if value is not None and math.isfinite(value) else "n/a"
+
+
+def protect_inputs(output: Path, inputs: Sequence[Path]) -> None:
+    """Never replace a capture directly, through a symlink, or through a hardlink."""
+    for source in inputs:
+        if output.resolve() == source.resolve() or (
+            output.exists() and source.exists() and output.samefile(source)
+        ):
+            raise ValueError(f"Report output cannot replace a capture: {source}")
+
+
+def _finite_or_none(value: float | None) -> float | None:
+    return value if value is not None and math.isfinite(value) else None
 
 
 # ---------------------------------------------------------------- text
@@ -67,14 +85,14 @@ def comparison_text(results: Sequence[MetricComparison], n_base: int, n_cand: in
     lines = [f"Baseline: {n_base} run(s)   Candidate: {n_cand} run(s)", ""]
     for r in results:
         ci = (
-            f"95% CI {_signed(r.ci_low_pct)}% to {_signed(r.ci_high_pct)}%"
+            f"95% CI {_signed_pct(r.ci_low_pct)} to {_signed_pct(r.ci_high_pct)}"
             if r.ci_low_pct is not None
             else "no CI"
         )
         p = f"p={r.p_value:.3f}" if r.p_value is not None else "p=n/a"
         lines.append(
             f"{r.label}: {_fmt(r.baseline_mean, 2)} -> {_fmt(r.candidate_mean, 2)} {r.unit} "
-            f"({_signed(r.change_pct)}%, {ci}, {p})  [{_SYMBOL[r.verdict]}: {r.verdict}]"
+            f"({_signed_pct(r.change_pct)}, {ci}, {p})  [{_SYMBOL[r.verdict]}: {r.verdict}]"
         )
         noisy = [
             name
@@ -125,8 +143,8 @@ def to_json(
                 "candidate": list(c.candidate),
                 "baseline_mean": c.baseline_mean,
                 "candidate_mean": c.candidate_mean,
-                "change_pct": c.change_pct,
-                "ci95_pct": [c.ci_low_pct, c.ci_high_pct],
+                "change_pct": _finite_or_none(c.change_pct),
+                "ci95_pct": [_finite_or_none(c.ci_low_pct), _finite_or_none(c.ci_high_pct)],
                 "p_value": c.p_value,
                 "verdict": c.verdict,
                 "note": c.note,
@@ -229,12 +247,16 @@ def _comparison_table(results: Sequence[MetricComparison]) -> str:
     )
     rows = []
     for r in results:
-        ci = f"{_signed(r.ci_low_pct)}% to {_signed(r.ci_high_pct)}%" if r.ci_low_pct is not None else "n/a"
+        ci = (
+            f"{_signed_pct(r.ci_low_pct)} to {_signed_pct(r.ci_high_pct)}"
+            if r.ci_low_pct is not None
+            else "n/a"
+        )
         p = f"{r.p_value:.3f}" if r.p_value is not None else "n/a"
         css = r.verdict if r.verdict in (IMPROVED, REGRESSED) else ""
         rows.append(
             f"<tr><td>{html.escape(r.label)}</td><td>{_fmt(r.baseline_mean, 2)} {html.escape(r.unit)}</td>"
-            f"<td>{_fmt(r.candidate_mean, 2)} {html.escape(r.unit)}</td><td>{_signed(r.change_pct)}%</td>"
+            f"<td>{_fmt(r.candidate_mean, 2)} {html.escape(r.unit)}</td><td>{_signed_pct(r.change_pct)}</td>"
             f"<td>{ci}</td><td>{p}</td>"
             f'<td class="verdict {css}">{html.escape(r.verdict)}</td></tr>'
         )

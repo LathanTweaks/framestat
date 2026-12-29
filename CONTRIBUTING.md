@@ -35,4 +35,8 @@ All four run in CI on Linux and Windows.
 
 Maintainers bump `__version__` in `src/framestat/__init__.py`, move the
 changelog entries under the new version, and push a `vX.Y.Z` tag. The release
-workflow builds the package and creates the GitHub release.
+workflow checks that the tag matches the installed version, builds the package,
+smoke-tests the wheel in an isolated environment, and creates the GitHub release.
+Before tagging, verify CI and the native GUI with an actual desktop and compare
+representative captures. The project can be installed from its published wheel
+or source archive without a PyPI account.

@@ -175,13 +175,22 @@ def compare_metric(
         )
     else:
         p_value = permutation_p_value(a, b, rng)
-        ci_lo, ci_hi = bootstrap_ci_pct(a, b, rng)
-        ci = (ci_lo, ci_hi)
+        if mean_a == 0:
+            ci = (None, None)
+            note = "Baseline mean is zero; a percentage confidence interval is undefined."
+            if mean_b != 0:
+                note += " Relative change is undefined; the verdict uses the absolute difference."
+        else:
+            ci_lo, ci_hi = bootstrap_ci_pct(a, b, rng)
+            ci = (ci_lo, ci_hi)
         if p_value <= alpha and change != 0 and abs(change) >= min_effect_pct:
             better = (change > 0) == higher_is_better
             verdict = IMPROVED if better else REGRESSED
         else:
             verdict = NO_CHANGE
+
+    if mean_a == 0 and mean_b != 0 and verdict == NOT_ENOUGH:
+        note += " Relative change is undefined because the baseline mean is zero."
 
     return MetricComparison(
         metric=metric,

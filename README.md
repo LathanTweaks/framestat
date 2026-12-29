@@ -52,13 +52,34 @@ FrameStat:
 ## Install
 
 ```bash
-pipx install framestat          # once published to PyPI
-# or, from a clone of this repository:
-pip install .
+# Install from the actual GitHub repository:
+git clone https://github.com/LathanTweaks/framestat.git
+cd framestat
+python -m pip install .
 ```
 
-Python 3.10 or newer. CI tests it on Linux and Windows with Python 3.10, 3.11,
+Python 3.10 or newer. When a versioned release is available, its wheel and
+source archive will be on [GitHub Releases](https://github.com/LathanTweaks/framestat/releases).
+PyPI is not yet a published install source for this project. CI tests it on
+Linux and Windows with Python 3.10, 3.11,
 3.12 and 3.13.
+
+## Desktop app (no terminal needed)
+
+**Windows:** with Python 3.10+ (including Tcl/Tk) installed, download or clone
+this repository and double-click `FrameStat.pyw`. You can also open the
+installed `framestat-gui` application from Python's Scripts folder. On Linux
+and macOS, run `framestat-gui` or `python -m framestat.desktop` from an installed
+copy. Some Linux distributions package Tkinter separately (for example `python3-tk`).
+
+Choose **Summary** to inspect one or more captures, or **Compare before / after**
+to add separate baseline and candidate recordings. Optionally filter by
+application or exclude warm-up and shutdown time, then click **Analyze recordings**.
+Read the verdict and input warnings, copy the results, or save a standalone HTML
+or JSON report. The app does not record game footage and does not upload your data. Desktop
+exports require a new filename and never overwrite an existing file. JSON
+reports include source paths; review them before sharing.
+The command-line interface below remains available for scripts and automation.
 
 ## Quick start
 
@@ -150,6 +171,11 @@ For each metric FrameStat takes one value per run, then:
 4. Reports **improved** or **regressed** only when `p <= alpha` *and* the change
    is at least `--min-effect` percent. Direction depends on the metric:
    higher FPS is better, lower frame time and stutter are better.
+
+A metric with a zero baseline (such as zero stutter) cannot express a nonzero
+change as a relative percentage. That percentage and its confidence interval
+are reported as `n/a` in text/HTML or `null` in JSON; the raw metric difference
+can still yield a statistically significant verdict.
 
 It also warns when runs inside one group differ by more than 5% (coefficient
 of variation), which usually means the test scene was not repeatable.

@@ -22,6 +22,7 @@ import gzip
 import io
 import json
 import math
+import zlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -84,7 +85,7 @@ def _read_text(path: Path, max_bytes: int) -> str:
         try:
             with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
                 raw = gz.read(max_bytes + 1)
-        except OSError as exc:
+        except (OSError, EOFError, zlib.error) as exc:
             raise CaptureError(f"{path}: not a valid gzip file ({exc})") from exc
         if len(raw) > max_bytes:
             raise CaptureError(f"{path}: decompressed data exceeds {max_bytes} bytes")
