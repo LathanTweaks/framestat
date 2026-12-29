@@ -6,6 +6,8 @@ All notable changes are listed here. This project follows
 
 ## [Unreleased]
 
+## [0.2.0] - Pending release
+
 ### Added
 - Native desktop interface for selecting recordings, summary and before/after
   analysis, optional application and trim filters, and HTML/JSON exports.
